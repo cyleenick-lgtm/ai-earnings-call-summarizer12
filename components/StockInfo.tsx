@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, memo } from 'react';
 
 interface StockInfoProps {
@@ -13,7 +12,7 @@ const StockInfo: React.FC<StockInfoProps> = memo(({ ticker }) => {
   // It runs only when the ticker changes, preventing script re-injection on other state updates.
   useEffect(() => {
     const containerRef = container.current;
-    if (containerRef) {
+    if (containerRef && ticker) {
       // Clear previous widget before adding a new one
       containerRef.innerHTML = '';
       
@@ -22,11 +21,15 @@ const StockInfo: React.FC<StockInfoProps> = memo(({ ticker }) => {
       script.type = "text/javascript";
       script.async = true;
       script.innerHTML = JSON.stringify({
+        // ** THIS IS THE FIX **
+        // Try to find the ticker on major US exchanges first (NASDAQ, NYSE)
+        // and fall back to the plain ticker if those fail.
+        // This dramatically increases the chance of the widget finding the correct stock
+        // for both price data and historical chart rendering.
         "symbols": [
-            [
-              ticker,
-              `${ticker}|1D`
-            ]
+          [`NASDAQ:${ticker}`],
+          [`NYSE:${ticker}`],
+          [ticker]
         ],
         "chartOnly": false,
         "width": "100%",
